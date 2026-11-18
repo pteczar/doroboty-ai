@@ -7,7 +7,7 @@ import { usePrototype } from "./store";
 import { publishedJobs } from "./model";
 import { cn } from "@/lib/utils";
 
-import peopleArt from "../../../docs/design-system/agent-kit/assets/people.png";
+import peopleArt from "../../assets/minimal-art.svg";
 
 const categories = [
   {
@@ -58,7 +58,7 @@ export default function HomePage() {
               </Link>
             </div>
           </div>
-          <img className="people-art" src={peopleArt} alt="Dwie osoby pracujące razem z laptopem" />
+          <img className="people-art" src={peopleArt} alt="Ilustracja: dopasowanie osoby do roli" />
         </div>
       </section>
 

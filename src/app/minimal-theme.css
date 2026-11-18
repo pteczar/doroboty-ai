@@ -1,0 +1,154 @@
+/* Minimal theme: overrides Poster People tokens. Rules: .agents/skills/doroboty-minimal-ui/SKILL.md */
+:root {
+  --theme-name: "Minimal";
+
+  --gui-font-brand: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --gui-font-ui: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --gui-font-editorial: var(--gui-font-ui);
+  --gui-font-data: var(--gui-font-ui);
+  --font-ui: var(--gui-font-ui);
+  --font-brand: var(--gui-font-ui);
+  --font-editorial: var(--gui-font-ui);
+  --font-data: var(--gui-font-ui);
+  --font-body: var(--gui-font-ui);
+  --font-display: var(--gui-font-ui);
+  --font-interface: var(--gui-font-ui);
+
+  /* 8px grid, 4px steps below 16px */
+  --gui-space-xxs: 4px;
+  --gui-space-xs: 8px;
+  --gui-space-s: 12px;
+  --gui-space-m: 16px;
+  --gui-space-l: 24px;
+  --gui-space-xl: 32px;
+  --gui-space-xxl: 48px;
+
+  --gui-text-xxs: 11px;
+  --gui-leading-xxs: 16px;
+  --gui-text-xs: 13px;
+  --gui-leading-xs: 20px;
+  --gui-text-s: 14px;
+  --gui-leading-s: 20px;
+  --gui-text-m: 16px;
+  --gui-leading-m: 24px;
+  --gui-text-l: 24px;
+  --gui-leading-l: 32px;
+  --gui-text-xl: 32px;
+  --gui-leading-xl: 40px;
+  --gui-text-xxl: 40px;
+  --gui-leading-xxl: 48px;
+  --gui-tracking-xs: 0;
+  --gui-tracking-s: 0;
+  --gui-tracking-m: 0;
+  --gui-tracking-l: 0;
+  --gui-tracking-xl: 0;
+
+  --gui-radius-xs: 4px;
+  --gui-radius-s: 8px;
+  --gui-radius-m: 12px;
+  --gui-radius-l: 16px;
+  --gui-radius-xl: 16px;
+
+  /* one orange accent, cool-grey desk, white containers */
+  --gui-canvas: #f1f3f6;
+  --gui-surface: #ffffff;
+  --gui-surface-muted: #f6f7f9;
+  --gui-text: #1b1d21;
+  --gui-text-muted: #5a6270;
+  --gui-text-muted-accessible: #5a6270;
+  --gui-edge: #d3d8e0;
+  --gui-accent: #c2410c;
+  --gui-accent-hover: #9a3412;
+  --gui-accent-text: #ffffff;
+  --gui-accent-text-accessible: #ffffff;
+  --gui-focus: #1b1d21;
+  --gui-link: #5b3fd0;
+  --gui-control: #ffffff;
+  --gui-control-hover: #eceff3;
+  --gui-control-disabled: #eceff3;
+  --gui-control-readonly: #f6f7f9;
+  --gui-success: #0a7d4f;
+  --gui-error: #c4152b;
+  --gui-danger: var(--gui-error);
+  --gui-color-1: var(--gui-accent);
+  --gui-color-2: #5b3fd0;
+  --gui-color-3: #f6f7f9;
+  --gui-color-4: #f6f7f9;
+  --gui-color-1-transparent: #fde8dc;
+  --gui-match-red: #fbd5d9;
+  --gui-match-orange: #fde0cc;
+  --gui-match-yellow: #f6ecc4;
+  --gui-match-green: #cdeedd;
+  --gui-warning-transparent: #f6ecc4;
+  --gui-backdrop: #1b1d2199;
+
+  /* elevation by border only */
+  --gui-shadow-m: inset 0 0 0 1px var(--gui-edge);
+  --gui-edge-shadow: inset 0 0 0 1px var(--gui-edge);
+  --gui-divider-top-shadow: inset 0 1px var(--gui-edge);
+  --gui-divider-bottom-shadow: inset 0 -1px var(--gui-edge);
+  --gui-divider-inline-end-shadow: inset -1px 0 var(--gui-edge);
+  --gui-accent-bar-shadow: inset 4px 0 var(--gui-accent);
+  --gui-control-shadow: inset 0 0 0 1px var(--gui-edge);
+
+  --motion-duration: 150ms;
+  --motion-large-duration: 240ms;
+  --motion-easing: ease;
+  --motion-large-easing: ease;
+  --ease-out: ease;
+  --ease-in: ease;
+  --ease-in-out: ease;
+  --gui-scale-enter: 1;
+  --motion-popup-scale: 1;
+  --gui-press-offset: 0;
+  --motion-press-distance: 0;
+
+  --primary: var(--gui-accent);
+  --primary-foreground: var(--gui-accent-text);
+  --accent: var(--gui-accent);
+  --accent-foreground: var(--gui-accent-text);
+  --sidebar-accent: var(--gui-accent);
+
+  /* remap Poster People namespace used by marketplace components */
+  --pp-paper: var(--gui-canvas);
+  --pp-surface: var(--gui-surface);
+  --pp-ink: var(--gui-text);
+  --pp-muted: var(--gui-text-muted);
+  --pp-line: var(--gui-edge);
+  --pp-action: var(--gui-accent);
+  --pp-action-hover: var(--gui-accent-hover);
+  --pp-fact: var(--gui-color-1-transparent);
+  --pp-yellow: var(--gui-surface-muted);
+  --pp-surface-hover: var(--gui-surface-muted);
+  --pp-radius: 12px;
+  --pp-radius-small: 8px;
+  --pp-radius-large: 16px;
+  --pp-font-heading: var(--gui-font-ui);
+  --pp-font: var(--gui-font-ui);
+}
+
+/* no highlighter swoosh; accent colour instead */
+.pp-intro-copy h1 span:before {
+  content: none;
+}
+.pp-intro-copy h1 span {
+  color: var(--gui-accent);
+}
+.pp-intro-copy h1 {
+  font-size: 56px;
+  line-height: 1.1;
+  font-weight: 600;
+}
+h1,
+h2,
+h3 {
+  font-weight: 600;
+}
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--gui-focus);
+  outline-offset: 2px;
+}

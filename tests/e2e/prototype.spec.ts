@@ -7,14 +7,28 @@ async function choose(page: Page, name: string) {
   await page.goto("/#/auth/sign-in");
   await page.getByRole("button", { name: `Wejdź jako ${name}`, exact: true }).click();
 }
+async function fillFields(page: Page) {
+  const values = [
+    "Prowadziłam projekt",
+    "Zespół 40 osób",
+    "Codziennie",
+    "Czas krótszy o 30%",
+    "Referencje",
+  ];
+  const labels = [
+    "Twoja własna część",
+    "Skala",
+    "Użycie po wdrożeniu",
+    "Wynik",
+    "Jak to sprawdzić",
+  ];
+  for (const [i, label] of labels.entries())
+    await page.getByLabel(label, { exact: true }).fill(values[i]);
+}
 async function application(page: Page) {
   await choose(page, "Anna Kowalska");
   await page.goto("/#/aplikuj/ai-product-manager");
-  await page
-    .getByLabel("Dlaczego pasujesz do tej roli?")
-    .fill(
-      "Zaprojektowałam proces automatyzacji i przeprowadziłam badania użytkowników. Wynik: krótszy czas obsługi zgłoszeń o 30%.",
-    );
+  await fillFields(page);
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
 }
@@ -62,9 +76,7 @@ for (const [name, filename] of [
       "target",
       "_blank",
     );
-    await page
-      .getByLabel("Dlaczego pasujesz do tej roli?")
-      .fill("Mam doświadczenie w rozwoju produktów i automatyzacji obsługi zgłoszeń.");
+    await fillFields(page);
     await page.getByRole("checkbox").check();
     await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
     await page.getByRole("link", { name: "AI Operations Specialist", exact: true }).click();

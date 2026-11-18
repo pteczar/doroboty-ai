@@ -8,7 +8,7 @@
 .application-header h1 {
   font-size: 64px;
   line-height: 1.04;
-  letter-spacing: -2px;
+  letter-spacing: 0;
 }
 .application-header p {
   color: var(--gui-text-muted);
@@ -56,7 +56,7 @@
 .application-offer h2 {
   font-size: 28px;
   line-height: 1.12;
-  letter-spacing: -0.7px;
+  letter-spacing: 0;
   margin-bottom: 14px;
 }
 .application-location {
@@ -261,7 +261,7 @@
   .application-header h1 {
     font-size: 43px;
     line-height: 1.06;
-    letter-spacing: -1.5px;
+    letter-spacing: 0;
   }
   .application-header p {
     font-size: 13px;
@@ -298,4 +298,11 @@
 .application-actions .application-send:disabled {
   background: var(--gui-color-1);
   color: var(--gui-text);
+}
+
+.application-answer textarea {
+  min-height: 72px;
+}
+.application-answer .field {
+  margin-top: 16px;
 }

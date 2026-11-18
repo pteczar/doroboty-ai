@@ -11,6 +11,28 @@ const id = z
 const shortText = z.string().trim().min(1).max(200);
 const text = z.string().trim().max(12000);
 export const MIN_APPLICATION_ANSWER_LENGTH = 20;
+export const MIN_FIELD_LENGTH = 3;
+export const MAX_FIELD_LENGTH = 280;
+export const applicationFields = [
+  { key: "ownPart", label: "Twoja własna część", hint: "Co dokładnie było Twoje, a co zespołu?" },
+  { key: "scale", label: "Skala", hint: "Ilu użytkowników, ile danych, jaki budżet?" },
+  { key: "usage", label: "Użycie po wdrożeniu", hint: "Kto z tego korzysta i jak często?" },
+  { key: "result", label: "Wynik", hint: "Jaka zmiana, najlepiej z liczbą." },
+  { key: "verification", label: "Jak to sprawdzić", hint: "Kto lub co potwierdzi to, co piszesz?" },
+] as const;
+export type ApplicationFieldKey = (typeof applicationFields)[number]["key"];
+const fieldText = z.string().trim().min(MIN_FIELD_LENGTH).max(MAX_FIELD_LENGTH);
+const structuredSchema = z.object({
+  ownPart: fieldText,
+  scale: fieldText,
+  usage: fieldText,
+  result: fieldText,
+  verification: fieldText,
+});
+export type StructuredAnswer = z.infer<typeof structuredSchema>;
+export function composeAnswer(fields: StructuredAnswer) {
+  return applicationFields.map((f) => `${f.label}: ${fields[f.key].trim()}`).join("\n");
+}
 const companySchema = z.object({
   id,
   slug: id,
@@ -113,6 +135,7 @@ const applicationSchema = z.object({
   candidateName: shortText,
   cv: text.min(20),
   answer: text.min(MIN_APPLICATION_ANSWER_LENGTH),
+  structured: structuredSchema.optional(),
   sourceNotes: text,
   generatedAnswer: text,
   score: z.number().int().min(0).max(100),
@@ -129,6 +152,7 @@ const draftSchema = z.object({
   notes: text,
   generated: text,
   answer: text,
+  structured: structuredSchema.partial().optional(),
 });
 export const stateSchema = z
   .object({
@@ -201,13 +225,21 @@ export type Action =
   | { type: "select_person"; id: string | null }
   | { type: "profile"; value: z.infer<typeof profileSchema> }
   | { type: "toggle_saved"; jobId: string }
-  | { type: "draft"; jobId: string; notes: string; generated: string; answer: string }
+  | {
+      type: "draft";
+      jobId: string;
+      notes: string;
+      generated: string;
+      answer: string;
+      structured?: Partial<StructuredAnswer>;
+    }
   | {
       type: "submit";
       jobId: string;
       notes: string;
       generated: string;
       answer: string;
+      structured?: StructuredAnswer;
       consent: boolean;
     }
   | { type: "stage"; applicationId: string; stage: Stage; note: string }
@@ -237,6 +269,13 @@ export function initialState(): State {
     cv: bob.cv,
     answer:
       "Pracowałem nad automatyzacją obsługi zgłoszeń. Poprowadziłem badania z użytkownikami i wdrożenie, które skróciło czas odpowiedzi o 25%. Chętnie opowiem o decyzjach i ograniczeniach tego projektu.",
+    structured: {
+      ownPart: "Prowadziłem badania z użytkownikami i projekt automatyzacji obsługi zgłoszeń.",
+      scale: "Zespół obsługi, ok. 40 osób; ponad 2 tys. zgłoszeń miesięcznie.",
+      usage: "Zespół korzysta codziennie od 6 miesięcy po wdrożeniu.",
+      result: "Czas odpowiedzi krótszy o 25%.",
+      verification: "Raport obsługi klienta i referencje kierownika zespołu.",
+    },
     sourceNotes: "",
     generatedAnswer: "",
     score: bob.exampleScore,
@@ -308,6 +347,7 @@ export function transition(
         candidateName: p.name,
         cv: p.cv,
         answer: action.answer,
+        structured: action.structured,
         sourceNotes: action.notes,
         generatedAnswer: action.generated,
         score: p.exampleScore,

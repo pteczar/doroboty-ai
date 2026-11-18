@@ -10,7 +10,17 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { JobCard } from "@/features/jobs/job-card";
 import { ApplicationOfferPreview } from "@/features/jobs/application-offer-preview";
 import { usePrototype } from "./store";
-import { currentPerson, publishedJobs, stageLabels, MIN_APPLICATION_ANSWER_LENGTH } from "./model";
+import {
+  currentPerson,
+  publishedJobs,
+  stageLabels,
+  MIN_FIELD_LENGTH,
+  MAX_FIELD_LENGTH,
+  applicationFields,
+  composeAnswer,
+  type ApplicationFieldKey,
+  type StructuredAnswer,
+} from "./model";
 import { PageTitle, Empty, NotFound, Notice } from "./shell";
 import { CvAttachment } from "./cv-attachment";
 import { MatchScore } from "./match-score";
@@ -238,11 +248,17 @@ export function ApplyPage() {
   const draft = state.drafts.find((x) => x.jobId === job?.id && x.candidateId === person.id);
   const notes = draft?.notes ?? "";
   const generated = draft?.generated ?? "";
-  const [answer, setAnswer] = useState(draft?.answer ?? "");
+  const [fields, setFields] = useState<Record<ApplicationFieldKey, string>>({
+    ownPart: draft?.structured?.ownPart ?? "",
+    scale: draft?.structured?.scale ?? "",
+    usage: draft?.structured?.usage ?? "",
+    result: draft?.structured?.result ?? "",
+    verification: draft?.structured?.verification ?? "",
+  });
+  const answer = composeAnswer(fields);
   const [consent, setConsent] = useState(false);
   const [message, setMessage] = useState("");
   const [attempted, setAttempted] = useState(false);
-  const answerInput = useRef<HTMLTextAreaElement>(null);
   const sendButton = useRef<HTMLButtonElement>(null);
   const submittedOnce = useRef(false);
   const [submitted, setSubmitted] = useState(false);
@@ -253,8 +269,9 @@ export function ApplyPage() {
     const timeout = window.setTimeout(() => navigate("/app/aplikacje?wyslano=1"), delay);
     return () => window.clearTimeout(timeout);
   }, [submitted, navigate]);
-  const answerLength = answer.trim().length;
-  const answerInvalid = attempted && answerLength < MIN_APPLICATION_ANSWER_LENGTH;
+  const shortFields = applicationFields.filter(
+    (f) => fields[f.key].trim().length < MIN_FIELD_LENGTH,
+  );
   const consentInvalid = attempted && !consent;
   if (!job) return <NotFound />;
   const existing = state.applications.find(
@@ -273,15 +290,25 @@ export function ApplyPage() {
     e.preventDefault();
     if (submittedOnce.current) return;
     setAttempted(true);
-    if (answerLength < MIN_APPLICATION_ANSWER_LENGTH) {
-      answerInput.current?.focus();
+    if (shortFields.length) {
+      document.getElementById(`application-field-${shortFields[0].key}`)?.focus();
       return;
     }
     if (!consent) {
       document.getElementById("application-consent")?.focus();
       return;
     }
-    if (run({ type: "submit", jobId: job!.id, notes, generated, answer, consent })) {
+    if (
+      run({
+        type: "submit",
+        jobId: job!.id,
+        notes,
+        generated,
+        answer,
+        structured: fields as StructuredAnswer,
+        consent,
+      })
+    ) {
       submittedOnce.current = true;
       setSubmitted(true);
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -326,31 +353,41 @@ export function ApplyPage() {
             className="application-form-section application-answer"
             aria-label="Odpowiedź do aplikacji"
           >
-            <Field label="Dlaczego pasujesz do tej roli?">
-              <Textarea
-                disabled={submitted}
-                ref={answerInput}
-                required
-                minLength={MIN_APPLICATION_ANSWER_LENGTH}
-                maxLength={12000}
-                aria-invalid={answerInvalid || undefined}
-                aria-describedby="application-answer-help"
-                value={answer}
-                onChange={(e) => {
-                  setAnswer(e.target.value);
-                  setConsent(false);
-                }}
-              />
-            </Field>
-            <p
-              id="application-answer-help"
-              role={answerInvalid ? "alert" : undefined}
-              className={answerInvalid ? "error-message" : "text-sm text-muted-foreground"}
-            >
-              {answerInvalid
-                ? `Odpowiedź jest za krótka. Wpisz co najmniej ${MIN_APPLICATION_ANSWER_LENGTH} znaków (obecnie: ${answerLength}).`
-                : `Minimum ${MIN_APPLICATION_ANSWER_LENGTH} znaków. Obecnie: ${answerLength}.`}
+            <h3>Dlaczego pasujesz do tej roli?</h3>
+            <p className="application-help">
+              Wypełnij 5 krótkich pól o jednym projekcie. Konkrety zamiast eseju.
             </p>
+            {applicationFields.map((f) => {
+              const invalid = attempted && fields[f.key].trim().length < MIN_FIELD_LENGTH;
+              return (
+                <div key={f.key}>
+                  <Field label={f.label}>
+                    <Textarea
+                      id={`application-field-${f.key}`}
+                      disabled={submitted}
+                      required
+                      rows={2}
+                      maxLength={MAX_FIELD_LENGTH}
+                      aria-invalid={invalid || undefined}
+                      aria-describedby={`application-field-${f.key}-help`}
+                      value={fields[f.key]}
+                      onChange={(e) => {
+                        setFields({ ...fields, [f.key]: e.target.value });
+                        setConsent(false);
+                      }}
+                    />
+                  </Field>
+                  <p
+                    id={`application-field-${f.key}-help`}
+                    role={invalid ? "alert" : undefined}
+                    className={invalid ? "error-message" : "text-sm text-muted-foreground"}
+                  >
+                    {invalid ? `Uzupełnij pole „${f.label}”. ` : ""}
+                    {f.hint}
+                  </p>
+                </div>
+              );
+            })}
           </section>
           <div className="application-form-section application-submit">
             <label className="application-consent">
@@ -387,7 +424,16 @@ export function ApplyPage() {
                 disabled={submitted}
                 variant="outline"
                 onClick={() => {
-                  if (run({ type: "draft", jobId: job.id, notes, generated, answer }))
+                  if (
+                    run({
+                      type: "draft",
+                      jobId: job.id,
+                      notes,
+                      generated,
+                      answer,
+                      structured: fields,
+                    })
+                  )
                     setMessage("Szkic został zapisany.");
                 }}
               >

@@ -1,6 +1,6 @@
 /* Extracted from the accepted prototype. See CHANGES.md and provenance.json. */
 .pp-intro-section {
-  border-bottom: 1px solid var(--pp-ink);
+  border-bottom: 1px solid var(--pp-line);
 }
 .pp-intro-grid {
   display: grid;
@@ -13,7 +13,7 @@
 .pp-intro-copy h1 {
   font-size: 72px;
   line-height: 1.02;
-  letter-spacing: -2.5px;
+  letter-spacing: 0;
 }
 .pp-intro-copy h1 span {
   position: relative;
@@ -74,11 +74,11 @@
 }
 .pp-results-title h2 {
   font-size: 32px;
-  letter-spacing: -1px;
+  letter-spacing: 0;
   line-height: 1.2;
 }
 .pp-results-title > span {
-  border: 1px solid var(--pp-ink);
+  border: 1px solid var(--pp-line);
   border-radius: var(--pp-radius-small);
   padding: 0 7px;
   min-height: 26px;
@@ -141,7 +141,7 @@
     grid-column: 1/-1;
     font-size: 43px;
     line-height: 1.04;
-    letter-spacing: -2px;
+    letter-spacing: 0;
   }
   .pp-intro-copy h1 span:before {
     height: 13px;
@@ -173,7 +173,7 @@
   }
   .pp-results-title h2 {
     font-size: 30px;
-    letter-spacing: -0.8px;
+    letter-spacing: 0;
   }
   .pp-results-title {
     gap: 9px;
