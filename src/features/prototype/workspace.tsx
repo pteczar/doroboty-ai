@@ -249,7 +249,9 @@ export function ApplyPage() {
   const notes = draft?.notes ?? "";
   const generated = draft?.generated ?? "";
   const [fields, setFields] = useState<Record<ApplicationFieldKey, string>>({
-    ownPart: draft?.structured?.ownPart ?? "",
+    ownPart:
+      draft?.structured?.ownPart ??
+      (draft && !draft.structured ? draft.answer.slice(0, MAX_FIELD_LENGTH) : ""),
     scale: draft?.structured?.scale ?? "",
     usage: draft?.structured?.usage ?? "",
     result: draft?.structured?.result ?? "",

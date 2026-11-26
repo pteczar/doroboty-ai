@@ -22,6 +22,7 @@ export const applicationFields = [
 ] as const;
 export type ApplicationFieldKey = (typeof applicationFields)[number]["key"];
 const fieldText = z.string().trim().min(MIN_FIELD_LENGTH).max(MAX_FIELD_LENGTH);
+const draftFieldText = z.string().trim().max(MAX_FIELD_LENGTH);
 const structuredSchema = z.object({
   ownPart: fieldText,
   scale: fieldText,
@@ -152,7 +153,16 @@ const draftSchema = z.object({
   notes: text,
   generated: text,
   answer: text,
-  structured: structuredSchema.partial().optional(),
+  structured: z
+    .object({
+      ownPart: draftFieldText,
+      scale: draftFieldText,
+      usage: draftFieldText,
+      result: draftFieldText,
+      verification: draftFieldText,
+    })
+    .partial()
+    .optional(),
 });
 export const stateSchema = z
   .object({

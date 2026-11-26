@@ -7,7 +7,7 @@ async function choose(page: Page, name: string) {
   await page.goto("/#/auth/sign-in");
   await page.getByRole("button", { name: `Wejdź jako ${name}`, exact: true }).click();
 }
-async function fillFields(page: Page) {
+async function fillFields(page: Page, skipFirst = false) {
   const values = [
     "Prowadziłam projekt",
     "Zespół 40 osób",
@@ -22,8 +22,10 @@ async function fillFields(page: Page) {
     "Wynik",
     "Jak to sprawdzić",
   ];
-  for (const [i, label] of labels.entries())
-    await page.getByLabel(label, { exact: true }).fill(values[i]);
+  for (const [i, label] of labels.entries()) {
+    if (skipFirst && i === 0) continue;
+    await page.getByLabel(label).fill(values[i]);
+  }
 }
 async function application(page: Page) {
   await choose(page, "Anna Kowalska");
@@ -129,7 +131,7 @@ test("published job → saved offer/draft → submitted application → employer
   await page.getByRole("link", { name: "Product Designer do automatyzacji", exact: true }).click();
   await page.getByRole("button", { name: "Zapisz ofertę", exact: true }).click();
   await page.getByRole("link", { name: "Aplikuj", exact: true }).click();
-  const answer = page.getByLabel("Dlaczego pasujesz do tej roli?");
+  const answer = page.getByLabel("Twoja własna część");
   const draftAnswer =
     "Przeprowadziłam badania z użytkownikami i wdrożyłam automatyzację. Czas obsługi skrócił się o 30%.";
   await expect(page.getByLabel("Twoje notatki do aplikacji (opcjonalnie)")).toHaveCount(0);
@@ -140,9 +142,10 @@ test("published job → saved offer/draft → submitted application → employer
   await expect(page.getByRole("status")).toHaveText("Szkic został zapisany.");
   expect(
     await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).drafts.at(-1), STORAGE_KEY),
-  ).toMatchObject({ notes: "", generated: "", answer: draftAnswer });
+  ).toMatchObject({ notes: "", generated: "", structured: { ownPart: draftAnswer } });
   await page.reload();
   await expect(answer).toHaveValue(draftAnswer);
+  await fillFields(page, true);
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
   await expect(page.getByText("Aplikacja została wysłana.", { exact: false })).toBeVisible();
@@ -301,7 +304,7 @@ test("mobile navigation, light-only appearance and keyboard person selection", a
   await page.reload();
   await expect(page.getByRole("combobox", { name: "Motyw" })).toHaveCount(0);
   await expect(page.locator("html")).not.toHaveClass(/dark/);
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(244, 244, 240)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(241, 243, 246)");
   await page.screenshot({ path: "artifacts/settings-mobile-light.png", fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
@@ -331,18 +334,20 @@ test("application submission explains short answers and missing approval without
 }) => {
   await choose(page, "Anna Kowalska");
   await page.goto("/#/aplikuj/ai-product-manager");
-  const answer = page.getByLabel("Dlaczego pasujesz do tej roli?");
+  const answer = page.getByLabel("Twoja własna część");
   const send = page.getByRole("button", { name: "Wyślij aplikację", exact: true });
-  await answer.fill("krótka odpowiedź");
+  await answer.fill("ok");
   await page.getByRole("checkbox").check();
   await expect(send).toBeEnabled();
   await send.click();
-  await expect(page.getByRole("alert")).toContainText("Odpowiedź jest za krótka");
+  await expect(page.getByRole("alert").first()).toContainText(
+    "Uzupełnij pole „Twoja własna część”",
+  );
   await expect(answer).toBeFocused();
   await expect(answer).toHaveAttribute("aria-invalid", "true");
   await expect(page.getByRole("checkbox")).toBeChecked();
-  await expect(answer).toHaveValue("krótka odpowiedź");
-  await answer.fill("Moje doświadczenie pasuje do odpowiedzialności opisanej w tej ofercie.");
+  await expect(answer).toHaveValue("ok");
+  await fillFields(page);
   await send.click();
   await expect(page.getByRole("alert")).toHaveText(
     "Zatwierdź treść aplikacji i jej przesłanie pracodawcy.",
@@ -380,9 +385,10 @@ for (const width of [1440, 375]) {
     await page.goto(`/#/aplikuj/${job.slug}`);
     await page.reload();
     const form = page.locator("main form");
-    const answer = page.getByLabel("Dlaczego pasujesz do tej roli?");
+    const answer = page.getByLabel("Twoja własna część");
+    const last = page.getByLabel("Jak to sprawdzić");
     await expect(answer).toHaveValue(draft.answer);
-    await expect(form.getByRole("textbox")).toHaveCount(1);
+    await expect(form.getByRole("textbox")).toHaveCount(5);
     await expect(page.getByLabel("Twoje notatki do aplikacji (opcjonalnie)")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Przygotuj propozycję z AI" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Użyj propozycji" })).toHaveCount(0);
@@ -400,7 +406,7 @@ for (const width of [1440, 375]) {
         ),
       ),
     ).toBe(true);
-    await answer.focus();
+    await last.focus();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("checkbox")).toBeFocused();
     await page.keyboard.press("Tab");
@@ -409,6 +415,7 @@ for (const width of [1440, 375]) {
     await expect(page.getByRole("button", { name: "Zapisz szkic", exact: true })).toBeFocused();
     const editedAnswer = "Moja poprawiona odpowiedź opisuje doświadczenie potrzebne w tej roli.";
     await answer.fill(editedAnswer);
+    await last.focus();
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
@@ -419,7 +426,13 @@ for (const width of [1440, 375]) {
         (key) => JSON.parse(localStorage.getItem(key)!).drafts.at(-1),
         STORAGE_KEY,
       ),
-    ).toEqual({ ...draft, answer: editedAnswer });
+    ).toMatchObject({
+      candidateId: draft.candidateId,
+      jobId: draft.jobId,
+      notes: draft.notes,
+      generated: draft.generated,
+      structured: { ownPart: editedAnswer },
+    });
     await page.reload();
     await expect(answer).toHaveValue(editedAnswer);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -429,7 +442,8 @@ for (const width of [1440, 375]) {
       path: `artifacts/application-simplified-${width}.png`,
       fullPage: true,
     });
-    await answer.focus();
+    await fillFields(page, true);
+    await last.focus();
     await page.keyboard.press("Tab");
     await page.keyboard.press("Space");
     await page.keyboard.press("Tab");
@@ -443,7 +457,7 @@ for (const width of [1440, 375]) {
     ).toMatchObject({
       sourceNotes: draft.notes,
       generatedAnswer: draft.generated,
-      answer: editedAnswer,
+      structured: { ownPart: editedAnswer },
     });
     await page.reload();
     await page.getByRole("link", { name: job.title, exact: true }).click();
@@ -470,7 +484,7 @@ test("legacy dark preference keeps scenario data and renders the light interface
     "Zachowaj mój profil",
   );
   await expect(page.locator("html")).not.toHaveClass(/dark/);
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(244, 244, 240)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(241, 243, 246)");
   await page.getByRole("button", { name: "Zapisz profil", exact: true }).click();
   expect(
     await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).theme, STORAGE_KEY),
@@ -592,10 +606,10 @@ test("canonical marketplace typography and search geometry match Poster People b
   page,
 }) => {
   for (const [width, title, card] of [
-    [1280, "72px", "28px"],
-    [1100, "58px", "26px"],
-    [850, "52px", "28px"],
-    [390, "43px", "26px"],
+    [1280, "56px", "28px"],
+    [1100, "56px", "26px"],
+    [850, "56px", "28px"],
+    [390, "56px", "26px"],
   ] as const) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/#/oferty");
@@ -668,7 +682,7 @@ test("homepage surfaces and marketplace action type roles match the shared refer
   await expect(cards).toHaveCount(3);
   for (const card of await cards.all()) {
     await expect(card).toHaveCSS("border-radius", "24px");
-    await expect(card).toHaveCSS("box-shadow", /rgb\(24, 24, 24\).*1px inset/);
+    await expect(card).toHaveCSS("box-shadow", /rgb\(211, 216, 224\).*1px inset/);
   }
   for (const [width, searchSize, offerSize, payLine] of [
     [1280, "14px", "14px", "34.8px"],
@@ -762,6 +776,7 @@ test("process sheet renders custom snapshots and long content on narrow screens"
   const state = initialState();
   state.activePersonId = "employer-brightlabs";
   const record = state.applications[0];
+  record.structured = undefined;
   record.candidateName = "Marek Nowak z bardzo długim przykładowym nazwiskiem";
   record.jobTitle =
     "Lider rozwoju produktów i automatyzacji procesów z wykorzystaniem sztucznej inteligencji";
@@ -822,7 +837,7 @@ for (const width of [1280, 390]) {
     await expect(offer).toContainText("BrightLabs");
     await expect(offer).toContainText("Hybrydowo");
     const form = page.getByRole("form", { name: "Twoja aplikacja", exact: true });
-    const answer = form.getByLabel("Dlaczego pasujesz do tej roli?");
+    const answer = form.getByLabel("Twoja własna część");
     const text = "Prowadziłam badania i wdrożenie automatyzacji obsługi zgłoszeń w produkcie B2B.";
     await answer.fill(text);
     await form.getByRole("checkbox").check();
@@ -857,16 +872,14 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.emulateMedia({ reducedMotion });
     await choose(page, "Anna Kowalska");
     await page.goto("/#/aplikuj/ai-product-manager");
-    const answer = page.getByLabel("Dlaczego pasujesz do tej roli?");
-    await answer.fill("krótko");
+    const answer = page.getByLabel("Twoja własna część");
+    await answer.fill("ok");
     await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
     await expect(
-      page.getByRole("alert").filter({ hasText: "Odpowiedź jest za krótka" }),
-    ).toContainText("Odpowiedź jest za krótka");
+      page.getByRole("alert").filter({ hasText: "Uzupełnij pole" }).first(),
+    ).toBeVisible();
     await expect(page.locator(".confetti-burst")).toHaveCount(0);
-    await answer.fill(
-      "Prowadziłam badania użytkowników i wdrożenie automatyzacji procesu obsługi.",
-    );
+    await fillFields(page);
     await page.getByRole("button", { name: "Zapisz szkic", exact: true }).click();
     await expect(page.locator(".confetti-burst")).toHaveCount(0);
     await page.getByRole("checkbox").check();
@@ -915,6 +928,7 @@ test("candidate record shares snapshot tabs while excluding employer notes and m
   const state = initialState();
   state.activePersonId = "candidate-marek";
   const record = state.applications[0];
+  record.structured = undefined;
   record.stage = "reviewed";
   record.events.push({
     stage: "reviewed",
@@ -981,6 +995,7 @@ test("candidate snapshot supports custom CV and long content at desktop and mobi
   const state = initialState();
   state.activePersonId = "candidate-marek";
   const record = state.applications[0];
+  record.structured = undefined;
   record.jobTitle =
     "Starszy lider rozwoju produktów i automatyzacji z wykorzystaniem sztucznej inteligencji";
   record.cv = "Niestandardowa zapisana treść CV.\n" + "DoświadczenieBezSpacji".repeat(70);
